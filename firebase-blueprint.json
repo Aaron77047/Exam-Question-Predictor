@@ -1,0 +1,52 @@
+{
+  "entities": {
+    "AnalysisHistory": {
+      "title": "Analysis History",
+      "description": "A record of a question paper analysis performed by the user.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The UID of the user who performed the analysis." },
+        "timestamp": { "type": "string", "format": "date-time", "description": "When the analysis was performed." },
+        "inputs": {
+          "type": "object",
+          "properties": {
+            "subject": { "type": "string" },
+            "board": { "type": "string" },
+            "academicYear": { "type": "string" },
+            "fieldOfStudy": { "type": "string" },
+            "analysisFocus": { "type": "string" }
+          },
+          "required": ["subject", "analysisFocus"]
+        },
+        "result": {
+          "type": "object",
+          "description": "The full JSON result from the AI analysis."
+        }
+      },
+      "required": ["userId", "timestamp", "inputs", "result"]
+    },
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "Basic information about the user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "displayName", "email"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "Private user profile data."
+    },
+    "/users/{userId}/history/{historyId}": {
+      "schema": "AnalysisHistory",
+      "description": "User's personal analysis history."
+    }
+  }
+}
