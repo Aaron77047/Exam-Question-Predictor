@@ -1,6 +1,5 @@
 import React from 'react';
 import { AlertTriangle } from 'lucide-react';
-import { motion } from 'framer-motion';
 
 interface ErrorDisplayProps {
   message: string;
@@ -8,21 +7,14 @@ interface ErrorDisplayProps {
 
 export const ErrorDisplay: React.FC<ErrorDisplayProps> = ({ message }) => {
   return (
-    <motion.div 
-        className="flex flex-col items-center justify-center h-full p-8 text-center bg-red-50 dark:bg-red-900/20 border-2 border-dashed border-red-200 dark:border-red-500/30 rounded-lg"
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.3 }}
-    >
-        <motion.div
-            initial={{ rotate: -10 }}
-            animate={{ rotate: 0 }}
-            transition={{ type: "spring", stiffness: 300, damping: 10 }}
-        >
-            <AlertTriangle className="h-12 w-12 text-red-500 mb-4"/>
-        </motion.div>
-        <h3 className="text-xl font-semibold text-red-800 dark:text-red-300">An Error Occurred</h3>
-        <p className="mt-2 text-red-700 dark:text-red-400 max-w-md">{message}</p>
-    </motion.div>
+    <div className="flex flex-col items-center justify-center p-6 sm:p-8 text-center bg-rose-50/50 dark:bg-rose-950/20 border border-rose-200 dark:border-rose-900/40 rounded-xl m-4">
+      <div className="p-3 bg-rose-100 dark:bg-rose-950/60 rounded-xl text-rose-600 dark:text-rose-400 mb-3 border border-rose-200 dark:border-rose-900">
+        <AlertTriangle className="h-6 w-6" />
+      </div>
+      <h3 className="text-sm font-bold text-rose-900 dark:text-rose-200 mb-1">Analysis Error</h3>
+      <p className="text-xs text-rose-700 dark:text-rose-300 max-w-md leading-relaxed">{message}</p>
+    </div>
   );
 };
+
+export default ErrorDisplay;

@@ -34,10 +34,11 @@ const EmptyHistoryState: React.FC = () => (
 export const HistoryPanel: React.FC<HistoryPanelProps> = () => {
   const { 
     history, 
-    setHistory, 
     isHistoryLoading, 
     selectedHistoryEntry, 
-    setSelectedHistoryEntry 
+    setSelectedHistoryEntry,
+    deleteHistoryEntry,
+    clearHistory,
   } = useAnalysis();
   const [entryToDelete, setEntryToDelete] = useState<string | null>(null);
 
@@ -52,16 +53,9 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = () => {
     setEntryToDelete(entryId);
   };
 
-  const confirmDelete = () => {
+  const confirmDelete = async () => {
     if (!entryToDelete) return;
-    
-    const updatedHistory = history.filter(entry => entry.id !== entryToDelete);
-    setHistory(updatedHistory);
-    localStorage.setItem('analysisHistory', JSON.stringify(updatedHistory));
-    
-    if (selectedHistoryEntry?.id === entryToDelete) {
-        setSelectedHistoryEntry(updatedHistory[0] || null);
-    }
+    await deleteHistoryEntry(entryToDelete);
     setEntryToDelete(null);
   };
 
@@ -90,11 +84,8 @@ export const HistoryPanel: React.FC<HistoryPanelProps> = () => {
         <div className="flex items-center justify-between mb-6">
             <h2 className="text-sm font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">Saved Analyses</h2>
             <button 
-                onClick={() => {
-                    setHistory([]);
-                    localStorage.removeItem('analysisHistory');
-                    setSelectedHistoryEntry(null);
-                }}
+                type="button"
+                onClick={() => { void clearHistory(); }}
                 className="text-xs font-bold text-red-500 hover:text-red-600 dark:text-red-400 dark:hover:text-red-300 uppercase tracking-wider transition-colors"
             >
                 Clear History

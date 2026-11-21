@@ -1,74 +1,81 @@
 import React from 'react';
 import type { QuestionPattern } from '../../types';
-import { Lightbulb } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, Legend } from 'recharts';
+import { PieChart as PieIcon } from 'lucide-react';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 interface QuestionPatternAnalysisProps {
-    patterns: QuestionPattern[];
+  patterns: QuestionPattern[];
 }
 
-const COLORS = ['#f59e0b', '#3b82f6', '#10b981', '#ef4444', '#8b5cf6', '#ec4899'];
+const COLORS = ['#4f46e5', '#06b6d4', '#10b981', '#f59e0b', '#f43f5e', '#8b5cf6'];
 
 export const QuestionPatternAnalysis: React.FC<QuestionPatternAnalysisProps> = ({ patterns }) => {
-    return (
-        <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 md:p-8 shadow-sm border border-gray-100 dark:border-gray-700">
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center mb-6 tracking-tight">
-                <div className="bg-yellow-100 dark:bg-yellow-900/50 p-2 rounded-lg mr-3">
-                    <Lightbulb className="h-5 w-5 text-yellow-600 dark:text-yellow-400" />
-                </div>
-                Question Pattern Detection
-            </h3>
-            
-            <div className="flex flex-col lg:flex-row gap-8 items-center">
-                <div className="w-full lg:w-1/3 h-64">
-                    <ResponsiveContainer width="100%" height="100%">
-                        <PieChart>
-                            <Pie
-                                data={patterns}
-                                cx="50%"
-                                cy="50%"
-                                innerRadius={60}
-                                outerRadius={80}
-                                paddingAngle={5}
-                                dataKey="percentage"
-                                nameKey="pattern"
-                            >
-                                {patterns.map((entry, index) => (
-                                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                                ))}
-                            </Pie>
-                            <Tooltip 
-                                formatter={(value: number) => [`${value}%`, 'Percentage']}
-                                contentStyle={{ borderRadius: '0.75rem', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)' }}
-                            />
-                        </PieChart>
-                    </ResponsiveContainer>
-                </div>
-                
-                <div className="w-full lg:w-2/3 grid grid-cols-1 md:grid-cols-2 gap-5">
-                    {patterns.map((p, idx) => (
-                        <motion.div 
-                            key={idx} 
-                            className="bg-gray-50/50 dark:bg-gray-800/30 p-5 rounded-xl border border-gray-100 dark:border-gray-700/50 shadow-sm hover:border-yellow-200 dark:hover:border-yellow-800/50 transition-colors group"
-                            initial={{ opacity: 0, y: 10 }}
-                            animate={{ opacity: 1, y: 0 }}
-                            transition={{ delay: idx * 0.1 }}
-                        >
-                            <div className="flex justify-between items-center mb-3">
-                                <div className="flex items-center gap-2">
-                                    <div className="w-3 h-3 rounded-full" style={{ backgroundColor: COLORS[idx % COLORS.length] }}></div>
-                                    <span className="text-xs font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest">{p.pattern}</span>
-                                </div>
-                                <span className="text-xl font-black text-gray-700 dark:text-gray-300 tracking-tight">{p.percentage}%</span>
-                            </div>
-                            <p className="text-sm font-medium text-gray-600 dark:text-gray-400 leading-relaxed">
-                                {p.description}
-                            </p>
-                        </motion.div>
-                    ))}
-                </div>
-            </div>
+  if (!patterns || patterns.length === 0) return null;
+
+  return (
+    <div className="bg-white dark:bg-slate-900 rounded-xl p-5 sm:p-6 shadow-xs border border-slate-200 dark:border-slate-800">
+      <div className="flex items-center gap-2 mb-4">
+        <PieIcon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+        <h3 className="text-base font-bold text-slate-900 dark:text-white">
+          Question Formulation Patterns
+        </h3>
+      </div>
+      
+      <div className="flex flex-col lg:flex-row gap-6 items-center">
+        <div className="w-full lg:w-1/3 h-56">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={patterns}
+                cx="50%"
+                cy="50%"
+                innerRadius={50}
+                outerRadius={80}
+                paddingAngle={4}
+                dataKey="percentage"
+                nameKey="pattern"
+                stroke="none"
+              >
+                {patterns.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
+                ))}
+              </Pie>
+              <Tooltip 
+                formatter={(value: number) => [`${value}%`, 'Share']}
+                contentStyle={{ borderRadius: '0.5rem', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)', padding: '8px 12px', fontSize: '12px' }}
+              />
+            </PieChart>
+          </ResponsiveContainer>
         </div>
-    );
+        
+        <div className="w-full lg:w-2/3 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {patterns.map((p, idx) => (
+            <div 
+              key={idx} 
+              className="bg-slate-50 dark:bg-slate-800/40 p-3.5 rounded-lg border border-slate-200 dark:border-slate-800"
+            >
+              <div className="flex justify-between items-center mb-1">
+                <div className="flex items-center gap-2">
+                  <div className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: COLORS[idx % COLORS.length] }}></div>
+                  <span className="text-xs font-semibold text-slate-900 dark:text-white">{p.pattern}</span>
+                </div>
+                <span className="text-xs font-bold text-slate-800 dark:text-slate-200 tabular-nums">{p.percentage}%</span>
+              </div>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed mb-2">
+                {p.description}
+              </p>
+              <div className="h-1 w-full bg-slate-200 dark:bg-slate-700 rounded-full overflow-hidden">
+                <div 
+                  className="h-full bg-indigo-500"
+                  style={{ width: `${p.percentage}%` }}
+                />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 };
+
+export default React.memo(QuestionPatternAnalysis);

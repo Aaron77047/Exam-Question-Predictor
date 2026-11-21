@@ -1,9 +1,14 @@
 
+export interface YearlyFrequency {
+  year: string;
+  count: number;
+}
+
 export interface KeyTopic {
   topic: string;
   frequency: number;
   trend: 'Increasing' | 'Stable' | 'Decreasing';
-  yearlyFrequency: { year: string; count: number }[];
+  yearlyFrequency: YearlyFrequency[];
 }
 
 export interface PredictedQuestion {

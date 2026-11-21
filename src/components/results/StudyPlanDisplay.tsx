@@ -1,58 +1,60 @@
 import React from 'react';
 import type { StudyTask } from '../../types';
-import { Sparkles } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Calendar } from 'lucide-react';
 
 interface StudyPlanDisplayProps {
-    plan: StudyTask[];
+  plan: StudyTask[];
 }
 
 export const StudyPlanDisplay: React.FC<StudyPlanDisplayProps> = ({ plan }) => {
-    const getPriorityColor = (priority: 'High' | 'Medium' | 'Low') => {
-        if (priority === 'High') return 'text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-900/20 border-red-200 dark:border-red-800';
-        if (priority === 'Medium') return 'text-orange-600 dark:text-orange-400 bg-orange-50 dark:bg-orange-900/20 border-orange-200 dark:border-orange-800';
-        return 'text-green-600 dark:text-green-400 bg-green-50 dark:bg-green-900/20 border-green-200 dark:border-green-800';
-    };
+  const getPriorityColor = (priority: 'High' | 'Medium' | 'Low') => {
+    if (priority === 'High') return 'text-rose-700 dark:text-rose-400 bg-rose-50 dark:bg-rose-950/40 border-rose-200 dark:border-rose-800';
+    if (priority === 'Medium') return 'text-amber-700 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 border-amber-200 dark:border-amber-800';
+    return 'text-emerald-700 dark:text-emerald-400 bg-emerald-50 dark:bg-emerald-950/40 border-emerald-200 dark:border-emerald-800';
+  };
 
-    return (
-        <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 md:p-8 shadow-sm border border-gray-100 dark:border-gray-700">
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center mb-6 tracking-tight">
-                <div className="bg-purple-100 dark:bg-purple-900/50 p-2 rounded-lg mr-3">
-                    <Sparkles className="h-5 w-5 text-purple-600 dark:text-purple-400" />
-                </div>
-                Smart Study Planner
-            </h3>
-            <div className="space-y-4">
-                {plan.map((dayPlan, idx) => (
-                    <motion.div 
-                        key={idx} 
-                        className="bg-gray-50/50 dark:bg-gray-800/30 p-5 rounded-xl border border-gray-100 dark:border-gray-700/50 shadow-sm flex gap-5 hover:border-purple-200 dark:hover:border-purple-800/50 transition-colors group"
-                        initial={{ opacity: 0, x: -20 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: idx * 0.1 }}
-                    >
-                        <div className="flex-shrink-0 w-12 h-12 bg-purple-100 dark:bg-purple-900/30 text-purple-700 dark:text-purple-400 border border-purple-200 dark:border-purple-800/50 rounded-xl flex items-center justify-center font-black text-lg shadow-sm group-hover:scale-105 transition-transform">
-                            {dayPlan.day}
-                        </div>
-                        <div className="flex-grow">
-                            <div className="flex justify-between items-start mb-3 gap-4">
-                                <h4 className="font-bold text-gray-900 dark:text-white text-lg leading-snug">{dayPlan.topic}</h4>
-                                <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold uppercase tracking-widest border shadow-sm whitespace-nowrap ${getPriorityColor(dayPlan.priority)}`}>
-                                    {dayPlan.priority} Priority
-                                </span>
-                            </div>
-                            <ul className="space-y-2">
-                                {dayPlan.tasks.map((task, tIdx) => (
-                                    <li key={tIdx} className="text-sm font-medium text-gray-600 dark:text-gray-400 flex items-start">
-                                        <span className="mr-3 text-purple-400 dark:text-purple-500 mt-0.5">•</span>
-                                        <span className="leading-relaxed">{task}</span>
-                                    </li>
-                                ))}
-                            </ul>
-                        </div>
-                    </motion.div>
-                ))}
+  if (!plan || plan.length === 0) return null;
+
+  return (
+    <div className="bg-white dark:bg-slate-900 rounded-xl p-5 sm:p-6 shadow-xs border border-slate-200 dark:border-slate-800">
+      <div className="flex items-center gap-2 mb-4">
+        <Calendar className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+        <h3 className="text-base font-bold text-slate-900 dark:text-white">
+          Suggested Preparation Schedule
+        </h3>
+      </div>
+      <div className="space-y-3">
+        {plan.map((dayPlan, idx) => (
+          <div 
+            key={idx} 
+            className="bg-slate-50 dark:bg-slate-800/40 p-4 rounded-lg border border-slate-200 dark:border-slate-800 flex flex-col sm:flex-row sm:items-start gap-3.5"
+          >
+            <div className="shrink-0 px-2.5 py-1.5 bg-white dark:bg-slate-800 text-indigo-600 dark:text-indigo-400 border border-slate-200 dark:border-slate-700 rounded-md font-bold text-xs self-start">
+              {dayPlan.day}
             </div>
-        </div>
-    );
+            <div className="grow">
+              <div className="flex justify-between items-center mb-2">
+                <h4 className="font-semibold text-slate-900 dark:text-white text-xs sm:text-sm">
+                  {dayPlan.topic}
+                </h4>
+                <span className={`px-2 py-0.5 rounded text-[10px] font-semibold border ${getPriorityColor(dayPlan.priority)}`}>
+                  {dayPlan.priority} Priority
+                </span>
+              </div>
+              <ul className="space-y-1 text-xs text-slate-600 dark:text-slate-300">
+                {dayPlan.tasks.map((task, tIdx) => (
+                  <li key={tIdx} className="flex items-start gap-2">
+                    <span className="text-slate-400 select-none">·</span>
+                    <span className="leading-relaxed">{task}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 };
+
+export default React.memo(StudyPlanDisplay);

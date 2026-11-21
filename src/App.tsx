@@ -3,8 +3,6 @@ import React, { useState, Suspense, lazy } from 'react';
 import { Header } from './components/Header';
 import { InputPanel } from './components/InputPanel';
 import { ResultsPanel } from './components/ResultsPanel';
-import { HistoryPanel } from './components/HistoryPanel';
-import { PapersPanel } from './components/PapersPanel';
 import { ConfirmationModal } from './components/ConfirmationModal';
 import { AppProvider } from './contexts/AppContext';
 import { useAuth } from './hooks/useAuth';
@@ -14,9 +12,20 @@ import ErrorBoundary from './components/ErrorBoundary';
 import { Loader } from './components/Loader';
 
 const AuthModal = lazy(() => import('./components/AuthModal').then(module => ({ default: module.AuthModal })));
+const HistoryPanel = lazy(() => import('./components/HistoryPanel').then(module => ({ default: module.HistoryPanel })));
+const PapersPanel = lazy(() => import('./components/PapersPanel').then(module => ({ default: module.PapersPanel })));
 
 const AppContent: React.FC = () => {
-  const { isAuthModalOpen, isAuthLoading, login, loginWithGoogle, closeAuthModal } = useAuth();
+  const {
+    currentUser,
+    isAuthModalOpen,
+    isAuthLoading,
+    isAuthenticating,
+    authError,
+    loginWithGoogle,
+    openAuthModal,
+    closeAuthModal,
+  } = useAuth();
   const { startAnalysis, isLoading } = useAnalysis();
   const { activeView } = useAppView();
 
@@ -38,6 +47,11 @@ const AppContent: React.FC = () => {
   const handleAnalyzeClick = () => {
     if (!subject.trim() || !questionPapers.trim()) {
       setFormError('Please provide both a subject and the question papers.');
+      return;
+    }
+    if (!currentUser) {
+      setFormError('Please sign in with Google before running an AI analysis.');
+      openAuthModal();
       return;
     }
     setFormError(null);
@@ -76,9 +90,17 @@ const AppContent: React.FC = () => {
           </>
         );
       case 'history':
-        return <HistoryPanel />;
+        return (
+          <Suspense fallback={<Loader />}>
+            <HistoryPanel />
+          </Suspense>
+        );
       case 'papers':
-        return <PapersPanel />;
+        return (
+          <Suspense fallback={<Loader />}>
+            <PapersPanel />
+          </Suspense>
+        );
       default:
         return null;
     }
@@ -92,7 +114,14 @@ const AppContent: React.FC = () => {
           {renderActiveView()}
         </main>
         <Suspense fallback={<Loader />}>
-          {isAuthModalOpen && <AuthModal onRegister={login} onGoogleSignIn={loginWithGoogle} onClose={closeAuthModal} />}
+          {isAuthModalOpen && (
+            <AuthModal
+              onGoogleSignIn={loginWithGoogle}
+              onClose={closeAuthModal}
+              isLoading={isAuthenticating}
+              error={authError}
+            />
+          )}
         </Suspense>
         {isConfirmationModalOpen && (
           <ConfirmationModal

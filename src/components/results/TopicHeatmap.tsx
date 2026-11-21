@@ -1,139 +1,151 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import type { KeyTopic } from '../../types';
 import { BarChart as BarChartIcon } from 'lucide-react';
-import { motion } from 'framer-motion';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, Cell } from 'recharts';
+import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from 'recharts';
 
 interface TopicHeatmapProps {
-    topics: KeyTopic[];
+  topics: KeyTopic[];
 }
 
 export const TopicHeatmap: React.FC<TopicHeatmapProps> = ({ topics }) => {
-    // Extract unique years
-    const allYears = Array.from(new Set(
-        topics.flatMap(t => t.yearlyFrequency.map(yf => yf.year))
-    )).sort();
+  const { allYears, chartData } = useMemo(() => {
+    if (!topics || topics.length === 0) {
+      return { allYears: [] as string[], chartData: [] as Array<Record<string, string | number>> };
+    }
 
-    // Prepare data for Recharts
-    const chartData = topics.map(topic => {
-        const dataPoint: any = { name: topic.topic };
-        allYears.forEach(year => {
-            const yearData = topic.yearlyFrequency.find(yf => yf.year === year);
-            dataPoint[year] = yearData ? yearData.count : 0;
-        });
-        return dataPoint;
+    const years = Array.from(
+      new Set(topics.flatMap((t) => (t.yearlyFrequency || []).map((yf) => yf.year)))
+    ).sort();
+
+    const data = topics.map((topic) => {
+      const dataPoint: Record<string, string | number> = { name: topic.topic };
+      years.forEach((year) => {
+        const yearData = (topic.yearlyFrequency || []).find((yf) => yf.year === year);
+        dataPoint[year] = yearData ? yearData.count : 0;
+      });
+      return dataPoint;
     });
 
-    const getIntensity = (count: number) => {
-        if (count === 0) return 'bg-gray-100 dark:bg-gray-800';
-        if (count === 1) return 'bg-blue-100 dark:bg-blue-900/30';
-        if (count === 2) return 'bg-blue-300 dark:bg-blue-700/50';
-        if (count >= 3) return 'bg-blue-600 dark:bg-blue-500';
-        return 'bg-gray-100 dark:bg-gray-800';
-    };
+    return { allYears: years, chartData: data };
+  }, [topics]);
 
-    const getTextColor = (count: number) => {
-        if (count >= 3) return 'text-white';
-        return 'text-gray-800 dark:text-gray-200';
-    };
+  if (!topics || topics.length === 0) return null;
 
-    // Colors for different years in the bar chart
-    const yearColors = ['#3b82f6', '#10b981', '#f59e0b', '#ef4444', '#8b5cf6', '#ec4899', '#14b8a6', '#f97316'];
+  const getIntensity = (count: number) => {
+    if (count === 0) return 'bg-slate-100 dark:bg-slate-800 text-slate-400';
+    if (count === 1) return 'bg-indigo-100 dark:bg-indigo-950/60 text-indigo-700 dark:text-indigo-300';
+    if (count === 2) return 'bg-indigo-300 dark:bg-indigo-800/80 text-indigo-950 dark:text-indigo-100 font-semibold';
+    return 'bg-indigo-600 text-white font-bold';
+  };
 
-    return (
-        <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 md:p-8 shadow-sm border border-gray-100 dark:border-gray-700">
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center mb-6 tracking-tight">
-                <div className="bg-indigo-100 dark:bg-indigo-900/50 p-2 rounded-lg mr-3">
-                    <BarChartIcon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
-                </div>
-                Topic Frequency Heatmap
-            </h3>
-            
-            <div className="mb-8 h-80 w-full">
-                <ResponsiveContainer width="100%" height="100%">
-                    <BarChart
-                        data={chartData}
-                        margin={{
-                            top: 20,
-                            right: 30,
-                            left: 20,
-                            bottom: 5,
-                        }}
-                    >
-                        <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
-                        <XAxis dataKey="name" tick={{ fill: '#6b7280', fontSize: 12 }} tickLine={false} axisLine={{ stroke: '#e5e7eb' }} />
-                        <YAxis tick={{ fill: '#6b7280', fontSize: 12 }} tickLine={false} axisLine={false} />
-                        <Tooltip 
-                            contentStyle={{ borderRadius: '0.75rem', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)' }}
-                            cursor={{ fill: 'rgba(59, 130, 246, 0.05)' }}
-                        />
-                        <Legend wrapperStyle={{ paddingTop: '20px' }} />
-                        {allYears.map((year, index) => (
-                            <Bar key={year} dataKey={year} stackId="a" fill={yearColors[index % yearColors.length]} radius={[index === allYears.length - 1 ? 4 : 0, index === allYears.length - 1 ? 4 : 0, 0, 0]} />
-                        ))}
-                    </BarChart>
-                </ResponsiveContainer>
-            </div>
+  const yearColors = ['#4f46e5', '#06b6d4', '#10b981', '#f59e0b', '#f43f5e', '#8b5cf6', '#ec4899', '#14b8a6'];
 
-            <div className="overflow-x-auto bg-gray-50/50 dark:bg-gray-800/30 p-5 rounded-xl border border-gray-100 dark:border-gray-700/50 shadow-sm custom-scrollbar">
-                <table className="min-w-full border-collapse">
-                    <thead>
-                        <tr>
-                            <th className="p-3 text-left text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest border-b border-gray-200 dark:border-gray-700">Topic</th>
-                            {allYears.map(year => (
-                                <th key={year} className="p-3 text-center text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest border-b border-gray-200 dark:border-gray-700">{year}</th>
-                            ))}
-                        </tr>
-                    </thead>
-                    <tbody>
-                        {topics.map((topic, idx) => (
-                            <motion.tr 
-                                key={idx} 
-                                className="hover:bg-white dark:hover:bg-gray-800 transition-colors group"
-                                initial={{ opacity: 0, x: -10 }}
-                                animate={{ opacity: 1, x: 0 }}
-                                transition={{ delay: idx * 0.05 }}
-                            >
-                                <td className="p-3 text-sm font-semibold text-gray-700 dark:text-gray-300 border-b border-gray-100 dark:border-gray-700/50 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">{topic.topic}</td>
-                                {allYears.map(year => {
-                                    const yearData = topic.yearlyFrequency.find(yf => yf.year === year);
-                                    const count = yearData ? yearData.count : 0;
-                                    return (
-                                        <td key={year} className="p-1.5 border-b border-gray-100 dark:border-gray-700/50">
-                                            <motion.div 
-                                                whileHover={{ scale: 1.05 }}
-                                                className={`w-full h-10 flex items-center justify-center rounded-lg text-xs font-bold shadow-sm cursor-default ${getIntensity(count)} ${getTextColor(count)}`} 
-                                                title={`${count} questions in ${year}`}
-                                            >
-                                                {count > 0 ? count : ''}
-                                            </motion.div>
-                                        </td>
-                                    );
-                                })}
-                            </motion.tr>
-                        ))}
-                    </tbody>
-                </table>
-                <div className="mt-6 flex items-center space-x-5 text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400 tracking-widest bg-white dark:bg-gray-800 p-3 rounded-lg border border-gray-100 dark:border-gray-700 shadow-sm w-fit">
-                    <span>Intensity:</span>
-                    <div className="flex items-center space-x-2">
-                        <div className="w-4 h-4 bg-gray-100 dark:bg-gray-800 rounded shadow-sm border border-gray-200 dark:border-gray-700"></div>
-                        <span>0</span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                        <div className="w-4 h-4 bg-blue-100 dark:bg-blue-900/30 rounded shadow-sm border border-blue-200 dark:border-blue-800/50"></div>
-                        <span>1</span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                        <div className="w-4 h-4 bg-blue-300 dark:bg-blue-700/50 rounded shadow-sm border border-blue-400 dark:border-blue-600/50"></div>
-                        <span>2</span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                        <div className="w-4 h-4 bg-blue-600 dark:bg-blue-500 rounded shadow-sm border border-blue-700 dark:border-blue-400/50"></div>
-                        <span>3+</span>
-                    </div>
-                </div>
-            </div>
+  return (
+    <div className="bg-white dark:bg-slate-900 rounded-xl p-5 sm:p-6 shadow-xs border border-slate-200 dark:border-slate-800">
+      <div className="flex items-center gap-2 mb-4">
+        <BarChartIcon className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+        <h3 className="text-base font-bold text-slate-900 dark:text-white">
+          Topic Recurrence Heatmap & Distribution
+        </h3>
+      </div>
+      
+      {allYears.length > 0 && (
+        <div className="mb-6 h-72 w-full">
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart
+              data={chartData}
+              margin={{ top: 10, right: 20, left: 0, bottom: 20 }}
+              barGap={4}
+            >
+              <CartesianGrid strokeDasharray="3 3" stroke="#cbd5e1" vertical={false} opacity={0.4} />
+              <XAxis 
+                dataKey="name" 
+                tick={{ fill: '#64748b', fontSize: 11 }} 
+                tickLine={false} 
+                axisLine={{ stroke: '#cbd5e1', opacity: 0.5 }} 
+                interval={0}
+                angle={-15}
+                textAnchor="end"
+              />
+              <YAxis tick={{ fill: '#64748b', fontSize: 11 }} tickLine={false} axisLine={false} />
+              <Tooltip 
+                contentStyle={{ borderRadius: '0.5rem', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)', padding: '8px 12px', fontSize: '12px' }}
+              />
+              <Legend wrapperStyle={{ paddingTop: '16px', fontSize: '11px' }} iconType="circle" />
+              {allYears.map((year, index) => (
+                <Bar 
+                  key={year} 
+                  dataKey={year} 
+                  stackId="a" 
+                  fill={yearColors[index % yearColors.length]} 
+                  barSize={28}
+                />
+              ))}
+            </BarChart>
+          </ResponsiveContainer>
         </div>
-    );
+      )}
+
+      {allYears.length > 0 && (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse text-xs">
+            <thead>
+              <tr className="border-b border-slate-200 dark:border-slate-800 text-slate-500 dark:text-slate-400">
+                <th className="py-2.5 px-3 text-left font-semibold">Topic</th>
+                {allYears.map(year => (
+                  <th key={year} className="py-2.5 px-3 text-center font-semibold">{year}</th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {topics.map((topic, idx) => (
+                <tr 
+                  key={idx} 
+                  className="border-b border-slate-100 dark:border-slate-800/60 hover:bg-slate-50 dark:hover:bg-slate-800/40 transition-colors"
+                >
+                  <td className="py-2 px-3 font-medium text-slate-800 dark:text-slate-200">{topic.topic}</td>
+                  {allYears.map(year => {
+                    const yearData = (topic.yearlyFrequency || []).find(yf => yf.year === year);
+                    const count = yearData ? yearData.count : 0;
+                    return (
+                      <td key={year} className="py-1 px-2 text-center">
+                        <div 
+                          className={`w-8 h-7 mx-auto flex items-center justify-center rounded text-xs tabular-nums ${getIntensity(count)}`} 
+                          title={`${count} questions in ${year}`}
+                        >
+                          {count > 0 ? count : '-'}
+                        </div>
+                      </td>
+                    );
+                  })}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          
+          <div className="mt-4 flex items-center gap-4 text-[11px] text-slate-500 dark:text-slate-400">
+            <span>Frequency:</span>
+            <div className="flex items-center gap-1.5">
+              <div className="w-3.5 h-3.5 bg-slate-100 dark:bg-slate-800 rounded"></div>
+              <span>0</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-3.5 h-3.5 bg-indigo-100 dark:bg-indigo-950/60 rounded"></div>
+              <span>1</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-3.5 h-3.5 bg-indigo-300 dark:bg-indigo-800/80 rounded"></div>
+              <span>2</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div className="w-3.5 h-3.5 bg-indigo-600 rounded"></div>
+              <span>3+</span>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
 };
+
+export default React.memo(TopicHeatmap);

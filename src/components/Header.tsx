@@ -1,208 +1,372 @@
-
 import React, { useState, useEffect, useRef } from 'react';
-import { BrainCircuit, User, History, BarChart2, Sun, Moon, Archive, Palette, LogOut } from 'lucide-react';
-import { useTheme, useAuth, useAppView, AppView } from '../contexts/AppContext';
-import { motion } from 'framer-motion';
+import { 
+  BrainCircuit, History, BarChart2, Sun, Moon, Archive, 
+  User, ChevronDown, LogOut, Trash2, Check
+} from 'lucide-react';
+import { useTheme, useAppView, AppView, useAuth, useAnalysis } from '../contexts/AppContext';
+import { motion, AnimatePresence } from 'framer-motion';
+import { clearAllDatabaseData } from '../data/sampleExams';
 
 interface ViewTabProps {
-    view: AppView;
-    children: React.ReactNode;
+  view: AppView;
+  icon: React.ReactNode;
+  label: string;
 }
 
-const ViewTab: React.FC<ViewTabProps> = ({ view, children }) => {
-    const { activeView, setActiveView } = useAppView();
-    const isActive = activeView === view;
-    
-    return (
-        <button
-            onClick={() => setActiveView(view)}
-            className={`relative flex items-center px-4 py-2 text-sm font-medium rounded-full transition-colors duration-200 ${
-                isActive
-                    ? 'text-blue-600 dark:text-blue-400'
-                    : 'text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-gray-800'
-            }`}
-        >
-            {isActive && (
-                <motion.div
-                    layoutId="activeTab"
-                    className="absolute inset-0 bg-blue-50 dark:bg-blue-900/20 rounded-full"
-                    transition={{ type: "spring", stiffness: 300, damping: 30 }}
-                />
-            )}
-            <span className="relative z-10 flex items-center">
-                {children}
-            </span>
-        </button>
-    );
+const ViewTab: React.FC<ViewTabProps> = ({ view, icon, label }) => {
+  const { activeView, setActiveView } = useAppView();
+  const isActive = activeView === view;
+
+  return (
+    <button
+      type="button"
+      onClick={() => setActiveView(view)}
+      className={`relative flex items-center gap-2 px-3.5 py-1.5 text-xs sm:text-sm font-semibold rounded-lg transition-colors duration-150 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 whitespace-nowrap ${
+        isActive
+          ? 'text-indigo-600 dark:text-indigo-400 bg-white dark:bg-slate-800 shadow-xs'
+          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-slate-100 hover:bg-slate-200/50 dark:hover:bg-slate-800/50'
+      }`}
+    >
+      {icon}
+      <span>{label}</span>
+    </button>
+  );
 };
 
 export const Header: React.FC = () => {
-  const { theme, toggleTheme, fontColor, setFontColor } = useTheme();
-  const { currentUser, openAuthModal, logout } = useAuth();
+  const { theme, toggleTheme } = useTheme();
+  const { currentUser, openAuthModal, logout, deleteProfile } = useAuth();
+  const { setHistory, setSelectedHistoryEntry } = useAnalysis();
   
-  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
-  const [isColorPickerOpen, setIsColorPickerOpen] = useState(false);
-  const userMenuRef = useRef<HTMLDivElement>(null);
-  const colorPickerRef = useRef<HTMLDivElement>(null);
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [clearedNotice, setClearedNotice] = useState(false);
+  const [showDeleteProfileConfirm, setShowDeleteProfileConfirm] = useState(false);
+  const [profileDeletedNotice, setProfileDeletedNotice] = useState(false);
+
+  const profileMenuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (userMenuRef.current && !userMenuRef.current.contains(event.target as Node)) {
-        setIsUserMenuOpen(false);
-      }
-      if (colorPickerRef.current && !colorPickerRef.current.contains(event.target as Node)) {
-        setIsColorPickerOpen(false);
+      if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
+        setIsProfileMenuOpen(false);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  const presetColors = [
-    { name: 'Default', value: theme === 'light' ? '#000000' : '#ffffff' },
-    { name: 'Blue', value: '#2563eb' },
-    { name: 'Green', value: '#16a34a' },
-    { name: 'Red', value: '#dc2626' },
-    { name: 'Purple', value: '#9333ea' },
-    { name: 'Orange', value: '#ea580c' },
-  ];
+  const handleWipeDatabase = () => {
+    clearAllDatabaseData();
+    setHistory([]);
+    setSelectedHistoryEntry(null);
+    setShowClearConfirm(false);
+    setClearedNotice(true);
+    setTimeout(() => setClearedNotice(false), 3000);
+  };
+
+  const handleDeleteProfile = async () => {
+    await deleteProfile();
+    setHistory([]);
+    setSelectedHistoryEntry(null);
+    setShowDeleteProfileConfirm(false);
+    setProfileDeletedNotice(true);
+    setTimeout(() => setProfileDeletedNotice(false), 3000);
+  };
+
+  const getInitials = (name: string) => {
+    if (!name) return 'U';
+    const parts = name.trim().split(' ');
+    if (parts.length >= 2) return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    return name.slice(0, 2).toUpperCase();
+  };
 
   return (
-    <header className="bg-white/80 dark:bg-gray-900/80 backdrop-blur-xl border-b border-gray-200 dark:border-gray-800 sticky top-0 z-50 transition-colors duration-300">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-8">
-            <div className="flex items-center gap-3 cursor-pointer" onClick={() => window.scrollTo(0, 0)}>
-                <div className="bg-gradient-to-br from-blue-500 to-indigo-600 p-2 rounded-xl shadow-lg shadow-blue-500/20">
-                  <BrainCircuit className="h-5 w-5 text-white" />
-                </div>
-                <h1 className="text-xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-gray-900 to-gray-600 dark:from-white dark:to-gray-300 hidden sm:block">
-                  ExamPredictor
-                </h1>
-            </div>
+    <>
+      <header className="bg-white/95 dark:bg-slate-900/95 backdrop-blur-md border-b border-slate-200 dark:border-slate-800 sticky top-0 z-40 transition-colors duration-200">
+        <div className="w-full max-w-[1600px] mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          
+          {/* Zone 1: Brand Wordmark */}
+          <div className="flex items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+              className="flex items-center gap-2.5 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 rounded-lg group"
+              aria-label="Exam Question Predictor Home"
+            >
+              <div className="p-2 bg-indigo-600 rounded-xl text-white shadow-xs group-hover:bg-indigo-700 transition-colors">
+                <BrainCircuit className="h-5 w-5" />
+              </div>
+              <span className="text-base sm:text-lg font-bold tracking-tight text-slate-900 dark:text-white whitespace-nowrap">
+                Exam<span className="text-indigo-600 dark:text-indigo-400">Predictor</span>
+              </span>
+            </button>
+          </div>
+
+          {/* Zone 2: Navigation Links */}
+          <nav 
+            className="flex items-center p-1 bg-slate-100 dark:bg-slate-950 rounded-xl border border-slate-200/80 dark:border-slate-800/80 text-xs sm:text-sm"
+            aria-label="Main Navigation"
+          >
+            <ViewTab 
+              view="analysis" 
+              icon={<BarChart2 className="h-4 w-4 shrink-0" />} 
+              label="Analyze" 
+            />
+            <ViewTab 
+              view="papers" 
+              icon={<Archive className="h-4 w-4 shrink-0" />} 
+              label="Papers" 
+            />
+            <ViewTab 
+              view="history" 
+              icon={<History className="h-4 w-4 shrink-0" />} 
+              label="History" 
+            />
+          </nav>
+
+          {/* Zone 3: Actions, User Profile & Top-Right Theme Toggle */}
+          <div className="flex items-center gap-2 sm:gap-3 shrink-0">
             
-            <nav className="hidden md:flex items-center space-x-1 p-1 bg-gray-50 dark:bg-gray-800/50 rounded-full border border-gray-200/50 dark:border-gray-700/50">
-                <ViewTab view="analysis">
-                    <BarChart2 className="h-4 w-4 mr-2" /> Analyze
-                </ViewTab>
-                <ViewTab view="papers">
-                    <Archive className="h-4 w-4 mr-2" /> Papers
-                </ViewTab>
-                <ViewTab view="history">
-                    <History className="h-4 w-4 mr-2" /> History
-                </ViewTab>
-            </nav>
-        </div>
+            {/* Clear All Stored Data Action */}
+            <button
+              type="button"
+              onClick={() => setShowClearConfirm(true)}
+              className="px-2.5 py-1.5 rounded-lg text-slate-500 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/40 border border-transparent hover:border-rose-200 dark:hover:border-rose-900/50 transition-colors text-xs font-medium flex items-center gap-1.5 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+              title="Clear stored database and cached papers"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span className="hidden lg:inline">Clear Data</span>
+            </button>
 
-        <div className="flex items-center gap-2 sm:gap-3">
-            {/* Mobile View Tabs */}
-            <div className="md:hidden flex items-center space-x-1 p-1 bg-gray-50 dark:bg-gray-800/50 rounded-full border border-gray-200/50 dark:border-gray-700/50">
-                <ViewTab view="analysis">
-                    <BarChart2 className="h-4 w-4" />
-                </ViewTab>
-                <ViewTab view="papers">
-                    <Archive className="h-4 w-4" />
-                </ViewTab>
-                <ViewTab view="history">
-                    <History className="h-4 w-4" />
-                </ViewTab>
-            </div>
-
-            <div className="flex items-center gap-1 border-r border-gray-200 dark:border-gray-700 pr-2 sm:pr-3">
-                <button 
-                  onClick={toggleTheme} 
-                  className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 focus:outline-none transition-colors"
-                  aria-label="Toggle theme"
-                  title="Toggle Theme"
+            {/* User Profile / Sign In */}
+            {currentUser ? (
+              <div className="relative" ref={profileMenuRef}>
+                <button
+                  type="button"
+                  onClick={() => setIsProfileMenuOpen(!isProfileMenuOpen)}
+                  className="flex items-center gap-2 p-1 sm:px-2.5 sm:py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition-colors text-xs font-medium focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  aria-label="User profile menu"
                 >
-                    {theme === 'light' ? <Moon className="h-5 w-5" /> : <Sun className="h-5 w-5" />}
+                  {currentUser.photoURL ? (
+                    <img
+                      src={currentUser.photoURL}
+                      alt={currentUser.username}
+                      referrerPolicy="no-referrer"
+                      className="w-6 h-6 rounded-md object-cover"
+                    />
+                  ) : (
+                    <div className="w-6 h-6 rounded-md bg-gradient-to-tr from-indigo-600 to-blue-500 text-white flex items-center justify-center text-[10px] font-bold">
+                      {getInitials(currentUser.username)}
+                    </div>
+                  )}
+                  <span className="hidden sm:inline-block text-slate-800 dark:text-slate-200 max-w-[90px] truncate">
+                    {currentUser.username.split(' ')[0]}
+                  </span>
+                  <ChevronDown className="h-3 w-3 text-slate-400 hidden sm:block" />
                 </button>
 
-                <div className="relative" ref={colorPickerRef}>
-                    <button 
-                      onClick={() => setIsColorPickerOpen(!isColorPickerOpen)}
-                      className="p-2 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 text-gray-500 dark:text-gray-400 focus:outline-none transition-colors"
-                      aria-label="Select font color"
-                      title="Font Color"
+                <AnimatePresence>
+                  {isProfileMenuOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 6, scale: 0.96 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 6, scale: 0.96 }}
+                      transition={{ duration: 0.12 }}
+                      className="absolute right-0 mt-2 w-64 bg-white dark:bg-slate-900 rounded-xl shadow-lg border border-slate-200 dark:border-slate-800 p-2 z-50"
                     >
-                        <Palette className="h-5 w-5" />
-                    </button>
-                    {isColorPickerOpen && (
-                        <motion.div 
-                            initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, y: 10, scale: 0.95 }}
-                            className="absolute right-0 mt-2 p-4 w-56 bg-white dark:bg-gray-800 rounded-2xl shadow-xl ring-1 ring-black/5 dark:ring-white/10 z-50"
-                        >
-                            <p className="text-xs font-semibold text-gray-500 dark:text-gray-400 mb-3 uppercase tracking-wider">Theme Color</p>
-                            <div className="grid grid-cols-3 gap-3 mb-4">
-                                {presetColors.map((color) => (
-                                    <button
-                                        key={color.value}
-                                        onClick={() => setFontColor(color.value)}
-                                        className={`w-10 h-10 rounded-full border-2 transition-all ${fontColor === color.value ? 'border-blue-500 scale-110 shadow-md' : 'border-transparent hover:scale-110'}`}
-                                        style={{ backgroundColor: color.value }}
-                                        title={color.name}
-                                    />
-                                ))}
+                      <div className="p-2.5 bg-slate-50 dark:bg-slate-800/60 rounded-lg mb-1 border border-slate-100 dark:border-slate-800">
+                        <div className="flex items-center gap-2.5">
+                          {currentUser.photoURL ? (
+                            <img
+                              src={currentUser.photoURL}
+                              alt={currentUser.username}
+                              referrerPolicy="no-referrer"
+                              className="w-7 h-7 rounded-md object-cover shrink-0"
+                            />
+                          ) : (
+                            <div className="w-7 h-7 rounded-md bg-gradient-to-tr from-indigo-600 to-blue-500 text-white flex items-center justify-center text-xs font-bold shrink-0">
+                              {getInitials(currentUser.username)}
                             </div>
-                            <div className="flex items-center gap-3 pt-3 border-t border-gray-100 dark:border-gray-700">
-                                <span className="text-sm text-gray-500 dark:text-gray-400">Custom</span>
-                                <input 
-                                    type="color" 
-                                    value={fontColor} 
-                                    onChange={(e) => setFontColor(e.target.value)}
-                                    className="w-full h-8 cursor-pointer rounded-lg border-none bg-transparent"
-                                />
-                            </div>
-                        </motion.div>
-                    )}
-                </div>
+                          )}
+                          <div className="overflow-hidden">
+                            <p className="text-xs font-bold text-slate-900 dark:text-white truncate">{currentUser.username}</p>
+                            <p className="text-[11px] text-slate-500 dark:text-slate-400 truncate">{currentUser.email || 'Authenticated User'}</p>
+                          </div>
+                        </div>
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsProfileMenuOpen(false);
+                          void logout();
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 rounded-md transition-colors mt-0.5"
+                      >
+                        <LogOut className="w-3.5 h-3.5 text-slate-400" />
+                        Sign Out
+                      </button>
+
+                      <div className="my-1 border-t border-slate-100 dark:border-slate-800"></div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsProfileMenuOpen(false);
+                          setShowDeleteProfileConfirm(true);
+                        }}
+                        className="w-full flex items-center gap-2 px-2.5 py-1.5 text-xs font-medium text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-md transition-colors"
+                      >
+                        <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+                        Delete User Profile
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={openAuthModal}
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-slate-200 dark:border-slate-700 text-xs font-semibold transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                <User className="h-3.5 w-3.5 text-indigo-500" />
+                <span className="hidden sm:inline">Sign In</span>
+              </button>
+            )}
+
+            {/* TOP-RIGHT CORNER: THEME TOGGLE BUTTON */}
+            <div className="pl-1 sm:pl-2 border-l border-slate-200 dark:border-slate-800">
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+                title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+                className="flex items-center justify-center w-9 h-9 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 border border-slate-200 dark:border-slate-700 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer"
+              >
+                {theme === 'dark' ? (
+                  <Moon className="w-4 h-4 text-amber-400" />
+                ) : (
+                  <Sun className="w-4 h-4 text-amber-500" />
+                )}
+              </button>
             </div>
 
-            <div className="relative" ref={userMenuRef}>
-                {currentUser ? (
-                    <>
-                        <button 
-                            onClick={() => setIsUserMenuOpen(!isUserMenuOpen)} 
-                            className="flex items-center gap-2 p-1 pr-3 rounded-full hover:bg-gray-100 dark:hover:bg-gray-800 focus:outline-none transition-colors border border-transparent hover:border-gray-200 dark:hover:border-gray-700"
-                        >
-                            {currentUser.photoURL ? (
-                                <img src={currentUser.photoURL} alt={currentUser.username} className="h-8 w-8 rounded-full object-cover ring-2 ring-white dark:ring-gray-800" referrerPolicy="no-referrer" />
-                            ) : (
-                                <div className="h-8 w-8 rounded-full bg-gradient-to-br from-blue-100 to-indigo-100 dark:from-blue-900 dark:to-indigo-900 flex items-center justify-center ring-2 ring-white dark:ring-gray-800">
-                                  <User className="h-4 w-4 text-blue-600 dark:text-blue-300"/>
-                                </div>
-                            )}
-                            <span className="font-medium text-sm text-gray-700 dark:text-gray-200 hidden sm:block">{currentUser.username}</span>
-                        </button>
-                        {isUserMenuOpen && (
-                             <motion.div 
-                                 initial={{ opacity: 0, y: 10, scale: 0.95 }}
-                                 animate={{ opacity: 1, y: 0, scale: 1 }}
-                                 className="absolute right-0 mt-2 w-56 bg-white dark:bg-gray-800 rounded-2xl shadow-xl ring-1 ring-black/5 dark:ring-white/10 py-2 z-50"
-                             >
-                                 <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-700 mb-1">
-                                   <p className="text-sm font-semibold text-gray-900 dark:text-white truncate">{currentUser.username}</p>
-                                   <p className="text-xs text-gray-500 dark:text-gray-400 truncate mt-0.5">{currentUser.email}</p>
-                                 </div>
-                                 <button onClick={logout} className="flex items-center w-full px-4 py-2 text-sm text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors">
-                                     <LogOut className="h-4 w-4 mr-2" />
-                                     Sign Out
-                                 </button>
-                             </motion.div>
-                        )}
-                    </>
-                ) : (
-                    <button 
-                        onClick={openAuthModal} 
-                        className="px-5 py-2 text-sm font-medium bg-gray-900 dark:bg-white text-white dark:text-gray-900 rounded-full hover:bg-gray-800 dark:hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 dark:focus:ring-offset-gray-900 transition-all shadow-sm hover:shadow-md"
-                    >
-                        Sign In
-                    </button>
-                )}
-            </div>
+          </div>
+
         </div>
-      </div>
-    </header>
+      </header>
+
+      {/* Clear Database Confirmation Modal */}
+      <AnimatePresence>
+        {showClearConfirm && (
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white dark:bg-slate-900 rounded-2xl p-6 max-w-sm w-full shadow-xl border border-slate-200 dark:border-slate-800 text-center"
+            >
+              <div className="w-10 h-10 bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 rounded-xl flex items-center justify-center mx-auto mb-3 border border-rose-200 dark:border-rose-900">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1.5">
+                Clear All Database Data?
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-5 leading-relaxed">
+                This will wipe all stored analyses, past exam records, and cached papers from your local storage.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowClearConfirm(false)}
+                  className="flex-1 py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={handleWipeDatabase}
+                  className="flex-1 py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors shadow-xs"
+                >
+                  Yes, Wipe Data
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Delete User Profile Confirmation Modal */}
+      <AnimatePresence>
+        {showDeleteProfileConfirm && (
+          <div className="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+            <motion.div
+              initial={{ opacity: 0, scale: 0.95 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.95 }}
+              className="bg-white dark:bg-slate-900 rounded-2xl p-6 max-w-sm w-full shadow-xl border border-slate-200 dark:border-slate-800 text-center"
+            >
+              <div className="w-10 h-10 bg-rose-100 dark:bg-rose-950/60 text-rose-600 dark:text-rose-400 rounded-xl flex items-center justify-center mx-auto mb-3 border border-rose-200 dark:border-rose-900">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white mb-1.5">
+                Delete User Profile?
+              </h3>
+              <p className="text-xs text-slate-500 dark:text-slate-400 mb-5 leading-relaxed">
+                This will permanently remove your student profile and saved preferences. This action cannot be undone.
+              </p>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteProfileConfirm(false)}
+                  className="flex-1 py-2 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-xs font-semibold text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  onClick={() => { void handleDeleteProfile(); }}
+                  className="flex-1 py-2 px-3 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-semibold transition-colors shadow-xs"
+                >
+                  Yes, Delete Profile
+                </button>
+              </div>
+            </motion.div>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Toast Notice when Data is Cleared */}
+      <AnimatePresence>
+        {clearedNotice && (
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            className="fixed bottom-6 right-6 z-50 bg-emerald-600 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl shadow-lg flex items-center gap-2"
+          >
+            <Check className="w-4 h-4" />
+            Database and storage cleared completely.
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Toast Notice when Profile is Deleted */}
+      <AnimatePresence>
+        {profileDeletedNotice && (
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 16 }}
+            className="fixed bottom-6 right-6 z-50 bg-rose-600 text-white text-xs font-semibold px-3.5 py-2.5 rounded-xl shadow-lg flex items-center gap-2"
+          >
+            <Check className="w-4 h-4" />
+            User profile deleted.
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   );
 };

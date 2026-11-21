@@ -1,10 +1,11 @@
-import React, { useRef, useState } from 'react';
+import React, { useRef, useState, useMemo } from 'react';
 import { useAnalysis } from '../hooks/useAnalysis';
 import { Loader } from './Loader';
 import { ErrorDisplay } from './ErrorDisplay';
-import { BarChart, Sparkles, Download } from 'lucide-react';
-import { jsPDF } from 'jspdf';
-import html2canvas from 'html2canvas';
+import { 
+  Sparkles, Download, Target, Flame, Compass, 
+  BarChart3, CheckCircle2, ChevronRight
+} from 'lucide-react';
 import DifficultyIndicator from './results/DifficultyIndicator';
 import KeyTopicsList from './results/KeyTopicsList';
 import PredictedQuestionsList from './results/PredictedQuestionsList';
@@ -13,40 +14,79 @@ import { QuestionPatternAnalysis } from './results/QuestionPatternAnalysis';
 import { SyllabusCoverageDisplay } from './results/SyllabusCoverageDisplay';
 import { StudyPlanDisplay } from './results/StudyPlanDisplay';
 import { ExamBlueprintDisplay } from './results/ExamBlueprintDisplay';
-import { motion } from 'framer-motion';
+import { TopicFrequencyChart, TrendLineChart, PredictionProbabilityChart } from './charts';
 
 interface ResultsPanelProps {
   subject: string;
 }
 
 const EmptyState: React.FC = () => (
-    <motion.div 
-        className="text-center flex flex-col items-center justify-center h-full p-12 bg-white dark:bg-gray-800/50 rounded-2xl border border-gray-200 dark:border-gray-700 shadow-sm m-4"
-        initial={{ opacity: 0, scale: 0.95 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.5 }}
-    >
-        <div className="bg-blue-50 dark:bg-blue-900/20 p-4 rounded-full mb-6 border border-blue-100 dark:border-blue-800/30">
-            <Sparkles className="h-12 w-12 text-blue-500 dark:text-blue-400" />
-        </div>
-        <h3 className="text-2xl font-bold text-gray-800 dark:text-gray-100 tracking-tight">Ready for Analysis</h3>
-        <p className="mt-3 max-w-md text-gray-500 dark:text-gray-400 leading-relaxed">
-            Fill in the subject and paste the content from past question papers on the left panel. The AI will provide a detailed breakdown and predict key areas to focus on.
-        </p>
-    </motion.div>
+  <div className="flex flex-col items-center justify-center min-h-[460px] p-8 md:p-12 text-center rounded-2xl border border-dashed border-slate-200 dark:border-slate-800 bg-white/50 dark:bg-slate-900/50 m-4">
+    <div className="p-4 bg-indigo-50 dark:bg-indigo-950/50 rounded-2xl mb-4 border border-indigo-100 dark:border-indigo-900/50 text-indigo-600 dark:text-indigo-400">
+      <Sparkles className="h-8 w-8" />
+    </div>
+    <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight">
+      Ready for Analysis
+    </h3>
+    <p className="mt-2 max-w-md text-xs sm:text-sm text-slate-500 dark:text-slate-400 leading-relaxed">
+      Provide exam course parameters and past question papers in the left panel to generate recurrence forecasts, predictive questions, and preparation blueprints.
+    </p>
+    <div className="mt-6 flex flex-wrap items-center justify-center gap-4 text-xs font-medium text-slate-500 dark:text-slate-400">
+      <span className="flex items-center gap-1.5">
+        <CheckCircle2 className="w-4 h-4 text-emerald-500" /> Topic Recurrence
+      </span>
+      <span>·</span>
+      <span className="flex items-center gap-1.5">
+        <CheckCircle2 className="w-4 h-4 text-indigo-500" /> Historical Probabilities
+      </span>
+      <span>·</span>
+      <span className="flex items-center gap-1.5">
+        <CheckCircle2 className="w-4 h-4 text-amber-500" /> Revision Roadmap
+      </span>
+    </div>
+  </div>
 );
 
 export const ResultsPanel: React.FC<ResultsPanelProps> = ({ subject }) => {
   const { analysisResult: result, isLoading, error } = useAnalysis();
   const resultsRef = useRef<HTMLDivElement>(null);
   const [isExporting, setIsExporting] = useState(false);
+  const [selectedConfidenceFilter, setSelectedConfidenceFilter] = useState<'All' | 'High' | 'Medium' | 'Low'>('All');
+
+  const filteredQuestions = useMemo(() => {
+    if (!result?.predictedQuestions) return [];
+    if (selectedConfidenceFilter === 'All') return result.predictedQuestions;
+    return result.predictedQuestions.filter(q => q.confidence === selectedConfidenceFilter);
+  }, [result?.predictedQuestions, selectedConfidenceFilter]);
+
+  const kpis = useMemo(() => {
+    if (!result) return null;
+    const highConf = result.predictedQuestions.filter(q => q.confidence === 'High').length;
+    const avgProb = result.predictedQuestions.length > 0
+      ? Math.round(result.predictedQuestions.reduce((acc, q) => acc + (q.probability || 0), 0) / result.predictedQuestions.length)
+      : 0;
+    const dominantTopic = result.keyTopics.length > 0
+      ? result.keyTopics.reduce((prev, curr) => (curr.frequency > prev.frequency ? curr : prev)).topic
+      : 'N/A';
+
+    return {
+      highConf,
+      avgProb,
+      dominantTopic,
+      totalTopics: result.keyTopics.length,
+      difficulty: result.difficultyTrend || 'Moderate'
+    };
+  }, [result]);
 
   const handleExportPDF = async () => {
-    if (!result || !resultsRef.current) return;
+    if (!result || !resultsRef.current || isExporting) return;
 
     setIsExporting(true);
-    
     try {
+      const [{ jsPDF }, { default: html2canvas }] = await Promise.all([
+        import('jspdf'),
+        import('html2canvas'),
+      ]);
       const input = resultsRef.current;
       const bodyStyles = window.getComputedStyle(document.body);
       
@@ -81,7 +121,7 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({ subject }) => {
       }
       
       const safeSubjectName = subject.replace(/[^a-z0-9]/gi, '_').toLowerCase();
-      pdf.save(`${safeSubjectName || 'exam'}_analysis_${new Date().toISOString().split('T')[0]}.pdf`);
+      pdf.save(`${safeSubjectName || 'exam'}_prediction_analytics_${new Date().toISOString().split('T')[0]}.pdf`);
     } catch (err) {
       console.error('PDF Export failed:', err);
     } finally {
@@ -90,78 +130,178 @@ export const ResultsPanel: React.FC<ResultsPanelProps> = ({ subject }) => {
   };
 
   return (
-    <section className="w-full md:w-2/3 lg:w-3/4 p-4 md:p-8 md:h-[calc(100vh-68px)] overflow-y-auto custom-scrollbar bg-gray-50/50 dark:bg-gray-900/50">
-        {isLoading && <Loader />}
-        {error && <ErrorDisplay message={error} />}
-        {!isLoading && !error && !result && <EmptyState />}
-        {result && (
-            <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5 }}
-            >
-              <div className="flex justify-end mb-6 sticky top-0 z-10 bg-gray-50/90 dark:bg-gray-900/90 backdrop-blur-sm py-2 px-4 -mx-4 -mt-4 mb-6 border-b border-gray-200/50 dark:border-gray-800/50">
-                  <motion.button
-                      whileHover={{ scale: 1.02 }}
-                      whileTap={{ scale: 0.98 }}
-                      onClick={handleExportPDF}
-                      disabled={isExporting}
-                      className={`flex items-center justify-center py-2 px-5 text-sm font-semibold rounded-full shadow-sm transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-offset-2 ${
-                        isExporting 
-                        ? 'bg-gray-400 cursor-not-allowed text-white' 
-                        : 'bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 hover:border-gray-300 dark:hover:border-gray-600 focus:ring-gray-400/50 dark:focus:ring-offset-gray-900'
+    <section className="w-full flex-grow p-4 md:p-6 md:h-[calc(100vh-64px)] overflow-y-auto bg-slate-50/50 dark:bg-slate-950/50 transition-colors">
+      {isLoading && <Loader />}
+      {error && <ErrorDisplay message={error} />}
+      {!isLoading && !error && !result && <EmptyState />}
+      
+      {result && (
+        <div className="space-y-6 max-w-6xl mx-auto pb-16">
+          {/* Top Sticky Header */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 sticky top-0 z-20 bg-white/95 dark:bg-slate-900/95 backdrop-blur-md p-4 rounded-xl border border-slate-200 dark:border-slate-800 shadow-xs">
+            <div>
+              <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
+                <span>Course Prediction Report</span>
+                <span>·</span>
+                <span className="font-semibold text-indigo-600 dark:text-indigo-400">AI Intelligence</span>
+              </div>
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tracking-tight mt-0.5">
+                {subject || 'Examination Analytics'}
+              </h2>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={handleExportPDF}
+                disabled={isExporting}
+                className={`flex items-center justify-center h-9 px-3.5 text-xs font-semibold rounded-lg transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 cursor-pointer ${
+                  isExporting 
+                    ? 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed' 
+                    : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-xs'
+                }`}
+              >
+                {isExporting ? (
+                  <>
+                    <div className="animate-spin rounded-full h-3.5 w-3.5 border-2 border-white/30 border-t-white mr-2" />
+                    Generating PDF...
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-3.5 w-3.5 mr-1.5" />
+                    Export PDF Report
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          <div ref={resultsRef} className="space-y-6">
+            
+            {/* KPI Metrics Strip */}
+            {kpis && (
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+                <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+                    <span>High Confidence</span>
+                    <Target className="w-4 h-4 text-emerald-500" />
+                  </div>
+                  <div className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
+                    {kpis.highConf} <span className="text-xs font-normal text-slate-400">questions</span>
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+                    <span>Mean Probability</span>
+                    <BarChart3 className="w-4 h-4 text-indigo-500" />
+                  </div>
+                  <div className="text-2xl font-bold text-indigo-600 dark:text-indigo-400 tabular-nums">
+                    {kpis.avgProb}%
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+                    <span>Key Topics</span>
+                    <Compass className="w-4 h-4 text-blue-500" />
+                  </div>
+                  <div className="text-2xl font-bold text-slate-900 dark:text-white tabular-nums">
+                    {kpis.totalTopics}
+                  </div>
+                </div>
+
+                <div className="p-4 rounded-xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-xs">
+                  <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-1">
+                    <span>Difficulty Trend</span>
+                    <Flame className="w-4 h-4 text-amber-500" />
+                  </div>
+                  <div className="text-xl font-bold text-slate-900 dark:text-white truncate">
+                    {kpis.difficulty}
+                  </div>
+                </div>
+              </div>
+            )}
+
+            {/* Executive Summary Card */}
+            <div className="bg-white dark:bg-slate-900 rounded-xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs">
+              <div className="flex items-center gap-2 mb-2">
+                <Sparkles className="h-4 w-4 text-indigo-600 dark:text-indigo-400" />
+                <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                  Executive Analysis Summary
+                </h3>
+              </div>
+              <p className="text-slate-700 dark:text-slate-300 leading-relaxed text-sm">
+                {result.summary}
+              </p>
+            </div>
+
+            {/* Difficulty Breakdown */}
+            <DifficultyIndicator trend={result.difficultyTrend} history={result.difficultyHistory} />
+
+            {/* Data Visualization Charts */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <div className="bg-white dark:bg-slate-900 rounded-xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs">
+                <TopicFrequencyChart topics={result.keyTopics} />
+              </div>
+              <div className="bg-white dark:bg-slate-900 rounded-xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs">
+                <TrendLineChart topics={result.keyTopics} />
+              </div>
+            </div>
+
+            <div className="bg-white dark:bg-slate-900 rounded-xl p-5 sm:p-6 border border-slate-200 dark:border-slate-800 shadow-xs">
+              <PredictionProbabilityChart questions={result.predictedQuestions} />
+            </div>
+
+            {/* Predicted Questions Section with Confidence Filters */}
+            <div className="space-y-4">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 className="text-base font-bold text-slate-900 dark:text-white">
+                    Predicted Examination Questions
+                  </h3>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">
+                    Questions ranked by probability and historical recurrence
+                  </p>
+                </div>
+
+                {/* Filter Tabs */}
+                <div className="flex items-center gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-lg border border-slate-200 dark:border-slate-700">
+                  {(['All', 'High', 'Medium', 'Low'] as const).map(conf => (
+                    <button
+                      key={conf}
+                      type="button"
+                      onClick={() => setSelectedConfidenceFilter(conf)}
+                      className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+                        selectedConfidenceFilter === conf
+                          ? 'bg-white dark:bg-slate-700 text-indigo-600 dark:text-indigo-400 shadow-xs'
+                          : 'text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                       }`}
-                  >
-                      {isExporting ? (
-                        <>
-                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
-                          Exporting...
-                        </>
-                      ) : (
-                        <>
-                          <Download className="h-4 w-4 mr-2 text-blue-500 dark:text-blue-400" />
-                          Export as PDF
-                        </>
-                      )}
-                  </motion.button>
+                    >
+                      {conf}
+                    </button>
+                  ))}
+                </div>
               </div>
-              <div ref={resultsRef} className="space-y-8 pb-12 max-w-5xl mx-auto">
-                  <motion.div 
-                      className="bg-white dark:bg-gray-800 rounded-2xl p-6 md:p-8 shadow-sm border border-gray-100 dark:border-gray-700"
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.1 }}
-                  >
-                      <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center mb-4 tracking-tight">
-                          <div className="bg-blue-100 dark:bg-blue-900/50 p-2 rounded-lg mr-3">
-                              <BarChart className="h-5 w-5 text-blue-600 dark:text-blue-400" />
-                          </div>
-                          Analysis Summary
-                      </h3>
-                      <p className="text-gray-700 dark:text-gray-300 leading-relaxed text-lg">
-                          {result.summary}
-                      </p>
-                  </motion.div>
 
-                  <DifficultyIndicator trend={result.difficultyTrend} history={result.difficultyHistory} />
+              <PredictedQuestionsList questions={filteredQuestions} />
+            </div>
 
-                  <TopicHeatmap topics={result.keyTopics} />
+            {/* Key Topics List */}
+            <KeyTopicsList topics={result.keyTopics} />
 
-                  <QuestionPatternAnalysis patterns={result.questionPatterns} />
+            {/* Topic Heatmap & Question Pattern Analysis */}
+            <TopicHeatmap topics={result.keyTopics} />
+            <QuestionPatternAnalysis patterns={result.questionPatterns} />
+            <SyllabusCoverageDisplay coverage={result.syllabusCoverage} />
 
-                  <SyllabusCoverageDisplay coverage={result.syllabusCoverage} />
+            {/* Study Plan & Blueprint */}
+            <StudyPlanDisplay plan={result.studyPlan} />
+            <ExamBlueprintDisplay blueprint={result.examBlueprint} />
 
-                  <KeyTopicsList topics={result.keyTopics} />
-
-                  <PredictedQuestionsList questions={result.predictedQuestions} />
-
-                  <StudyPlanDisplay plan={result.studyPlan} />
-
-                  <ExamBlueprintDisplay blueprint={result.examBlueprint} />
-
-              </div>
-            </motion.div>
-        )}
+          </div>
+        </div>
+      )}
     </section>
   );
 };

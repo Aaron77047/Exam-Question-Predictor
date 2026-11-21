@@ -2,32 +2,26 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // ===============================================================
-    // Assumed Data Model
-    // ===============================================================
-    //
-    // Collection: users
-    // Document ID: {userId} (matches request.auth.uid)
-    // Fields:
-    //   - uid: string (required) - The user's unique ID
-    //   - displayName: string (required) - The user's display name
-    //   - email: string (required, format: email) - The user's email
-    //   - photoURL: string (optional) - The user's profile photo URL
-    //   - createdAt: string (required, format: ISO8601) - When the profile was created
-    //
-    // Collection: users/{userId}/history
-    // Document ID: {historyId}
-    // Fields:
-    //   - userId: string (required) - The owner's UID
-    //   - timestamp: string (required, format: ISO8601) - When the analysis was performed
-    //   - inputs: map (required) - The parameters used for analysis
-    //   - result: map (required) - The AI generated analysis result
-    //
-    // ===============================================================
+    // Default deny catch-all
+    match /{document=**} {
+      allow read, write: if false;
+    }
 
     // ===============================================================
-    // Helper Functions
+    // Helper Primitives
     // ===============================================================
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
 
     function isAuthenticated() {
       return request.auth != null;
@@ -37,69 +31,217 @@ service cloud.firestore {
       return isAuthenticated() && request.auth.uid == userId;
     }
 
+    function isEmailVerifiedOrNullEmail() {
+      return isAuthenticated() &&
+        (request.auth.token.email == null || request.auth.token.email_verified == true);
+    }
+
     function isAdmin() {
       return isAuthenticated() &&
-        (get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'admin' ||
-          (request.auth.token.email == "arcadianln55@gmail.com" && request.auth.token.email_verified == true));
+        request.auth.token.email == "arcadianln55@gmail.com" &&
+        request.auth.token.email_verified == true;
     }
 
     function isValidEmail(email) {
-      return email is string && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+      return email is string &&
+        email.size() >= 3 &&
+        email.size() <= 254 &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
     }
 
     function isValidDateString(dateStr) {
-      return dateStr is string && dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
-    }
-
-    function hasOnlyAllowedFields(fields) {
-      return request.resource.data.keys().hasOnly(fields);
+      return dateStr is string &&
+        dateStr.size() >= 19 &&
+        dateStr.size() <= 40 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}.*Z?$");
     }
 
     // ===============================================================
     // Domain Validators
     // ===============================================================
 
-    function isValidUser(data) {
-      return hasOnlyAllowedFields(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'role']) &&
-        data.uid is string && data.uid.size() > 0 &&
-        data.displayName is string && data.displayName.size() > 0 && data.displayName.size() < 100 &&
-        isValidEmail(data.email) &&
-        isValidDateString(data.createdAt);
+    function isValidUser(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt']) &&
+        data.keys().hasOnly(['uid', 'displayName', 'email', 'photoURL', 'createdAt', 'role']) &&
+        data.uid is string &&
+        data.uid.size() >= 1 &&
+        data.uid.size() <= 128 &&
+        data.uid == request.auth.uid &&
+        data.uid == userId &&
+        data.displayName is string &&
+        data.displayName.size() >= 1 &&
+        data.displayName.size() <= 100 &&
+        (!('email' in data) || data.email == null || isValidEmail(data.email)) &&
+        (!('photoURL' in data) || data.photoURL == null || (
+          data.photoURL is string &&
+          data.photoURL.size() <= 1024 &&
+          data.photoURL.matches('^https://.*')
+        )) &&
+        isValidDateString(data.createdAt) &&
+        (!('role' in data) || data.role == 'user');
     }
 
-    function isValidHistory(data) {
-      return hasOnlyAllowedFields(['userId', 'timestamp', 'inputs', 'result']) &&
-        data.userId is string && data.userId == request.auth.uid &&
+    function isValidHistoryInputs(inputs) {
+      return inputs is map &&
+        inputs.keys().hasAll(['subject', 'analysisFocus']) &&
+        inputs.keys().hasOnly(['subject', 'board', 'academicYear', 'fieldOfStudy', 'analysisFocus']) &&
+        inputs.subject is string &&
+        inputs.subject.size() >= 1 &&
+        inputs.subject.size() <= 120 &&
+        inputs.analysisFocus is string &&
+        inputs.analysisFocus in [
+          'Comprehensive',
+          'Topic-wise Analysis',
+          'Year-wise Trend Analysis',
+          'Subject-specific Deep Dive',
+          'Difficulty Pattern Analysis'
+        ] &&
+        (!('board' in inputs) || (inputs.board is string && inputs.board.size() <= 120)) &&
+        (!('academicYear' in inputs) || (inputs.academicYear is string && inputs.academicYear.size() <= 40)) &&
+        (!('fieldOfStudy' in inputs) || (inputs.fieldOfStudy is string && inputs.fieldOfStudy.size() <= 120));
+    }
+
+    function isValidSyllabusCoverage(sc) {
+      return sc is map &&
+        sc.keys().hasAll([
+          'completedPercentage',
+          'rarelyAskedPercentage',
+          'neverAskedPercentage',
+          'highProbabilityTopics'
+        ]) &&
+        sc.keys().hasOnly([
+          'completedPercentage',
+          'rarelyAskedPercentage',
+          'neverAskedPercentage',
+          'highProbabilityTopics'
+        ]) &&
+        sc.completedPercentage is number && sc.completedPercentage >= 0 && sc.completedPercentage <= 100 &&
+        sc.rarelyAskedPercentage is number && sc.rarelyAskedPercentage >= 0 && sc.rarelyAskedPercentage <= 100 &&
+        sc.neverAskedPercentage is number && sc.neverAskedPercentage >= 0 && sc.neverAskedPercentage <= 100 &&
+        sc.highProbabilityTopics is list &&
+        sc.highProbabilityTopics.size() <= 50 &&
+        (sc.highProbabilityTopics.size() == 0 || (
+          sc.highProbabilityTopics[0] is string && sc.highProbabilityTopics[0].size() <= 300
+        ));
+    }
+
+    function isValidExamBlueprint(bp) {
+      return bp is map &&
+        bp.keys().hasAll(['sections', 'prediction']) &&
+        bp.keys().hasOnly(['sections', 'prediction']) &&
+        bp.sections is list &&
+        bp.sections.size() <= 20 &&
+        (bp.sections.size() == 0 || bp.sections[0] is map) &&
+        bp.prediction is string &&
+        bp.prediction.size() <= 3000;
+    }
+
+    function isValidAnalysisResult(res) {
+      return res is map &&
+        res.keys().hasAll([
+          'summary',
+          'keyTopics',
+          'predictedQuestions',
+          'difficultyTrend',
+          'difficultyHistory',
+          'questionPatterns',
+          'syllabusCoverage',
+          'studyPlan',
+          'examBlueprint'
+        ]) &&
+        res.keys().hasOnly([
+          'summary',
+          'keyTopics',
+          'predictedQuestions',
+          'difficultyTrend',
+          'difficultyHistory',
+          'questionPatterns',
+          'syllabusCoverage',
+          'studyPlan',
+          'examBlueprint'
+        ]) &&
+        res.summary is string &&
+        res.summary.size() >= 1 &&
+        res.summary.size() <= 5000 &&
+        res.difficultyTrend is string &&
+        res.difficultyTrend in ['Easy', 'Moderate', 'Increasing', 'Unpredictable'] &&
+        res.keyTopics is list &&
+        res.keyTopics.size() <= 50 &&
+        (res.keyTopics.size() == 0 || res.keyTopics[0] is map) &&
+        res.predictedQuestions is list &&
+        res.predictedQuestions.size() <= 50 &&
+        (res.predictedQuestions.size() == 0 || res.predictedQuestions[0] is map) &&
+        res.difficultyHistory is list &&
+        res.difficultyHistory.size() <= 50 &&
+        (res.difficultyHistory.size() == 0 || res.difficultyHistory[0] is map) &&
+        res.questionPatterns is list &&
+        res.questionPatterns.size() <= 30 &&
+        (res.questionPatterns.size() == 0 || res.questionPatterns[0] is map) &&
+        isValidSyllabusCoverage(res.syllabusCoverage) &&
+        res.studyPlan is list &&
+        res.studyPlan.size() <= 60 &&
+        (res.studyPlan.size() == 0 || res.studyPlan[0] is map) &&
+        isValidExamBlueprint(res.examBlueprint);
+    }
+
+    function isValidHistory(data, userId) {
+      return data.keys().hasAll(['userId', 'timestamp', 'inputs', 'result']) &&
+        data.keys().hasOnly(['userId', 'timestamp', 'inputs', 'result']) &&
+        data.userId is string &&
+        data.userId.size() >= 1 &&
+        data.userId.size() <= 128 &&
+        data.userId == request.auth.uid &&
+        data.userId == userId &&
         isValidDateString(data.timestamp) &&
-        data.inputs is map &&
-        data.result is map;
+        isValidHistoryInputs(data.inputs) &&
+        isValidAnalysisResult(data.result);
     }
 
     // ===============================================================
-    // Rules
+    // Collection Rules
     // ===============================================================
-
-    // Default deny
-    match /{document=**} {
-      allow read, write: if false;
-    }
 
     match /users/{userId} {
-      allow read: if isOwner(userId) || isAdmin();
-      
-      allow create: if isOwner(userId) && isValidUser(request.resource.data) && 
-        (!('role' in request.resource.data) || request.resource.data.role == 'user' || isAdmin());
-        
-      allow update: if isOwner(userId) && isValidUser(request.resource.data) && 
-        (request.resource.data.role == resource.data.role || isAdmin()) &&
-        request.resource.data.uid == resource.data.uid;
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin();
+
+      allow create: if isValidId(userId) &&
+        isOwner(userId) &&
+        isEmailVerifiedOrNullEmail() &&
+        isValidUser(incoming(), userId);
+
+      allow update: if isValidId(userId) &&
+        isOwner(userId) &&
+        isEmailVerifiedOrNullEmail() &&
+        isValidUser(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoURL']) &&
+        incoming().uid == existing().uid &&
+        incoming().createdAt == existing().createdAt;
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
 
       match /history/{historyId} {
-        allow read: if isOwner(userId) || isAdmin();
-        allow create: if isOwner(userId) && isValidHistory(request.resource.data);
-        allow update: if isOwner(userId) && isValidHistory(request.resource.data) &&
-          request.resource.data.userId == resource.data.userId;
-        allow delete: if isOwner(userId) || isAdmin();
+        allow get: if isValidId(userId) && isValidId(historyId) && (isOwner(userId) || isAdmin());
+        allow list: if isValidId(userId) && (
+          (isOwner(userId) && existing().userId == request.auth.uid) || isAdmin()
+        );
+
+        allow create: if isValidId(userId) &&
+          isValidId(historyId) &&
+          isOwner(userId) &&
+          isEmailVerifiedOrNullEmail() &&
+          isValidHistory(incoming(), userId);
+
+        allow update: if isValidId(userId) &&
+          isValidId(historyId) &&
+          isOwner(userId) &&
+          isEmailVerifiedOrNullEmail() &&
+          isValidHistory(incoming(), userId) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['inputs', 'result']) &&
+          incoming().userId == existing().userId &&
+          incoming().timestamp == existing().timestamp;
+
+        allow delete: if isValidId(userId) && isValidId(historyId) && (isOwner(userId) || isAdmin());
       }
     }
   }

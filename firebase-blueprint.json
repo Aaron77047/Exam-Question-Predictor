@@ -5,38 +5,85 @@
       "description": "A record of a question paper analysis performed by the user.",
       "type": "object",
       "properties": {
-        "userId": { "type": "string", "description": "The UID of the user who performed the analysis." },
-        "timestamp": { "type": "string", "format": "date-time", "description": "When the analysis was performed." },
+        "userId": {
+          "type": "string",
+          "description": "The UID of the user who performed the analysis.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "timestamp": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the analysis was performed.",
+          "minLength": 19,
+          "maxLength": 40
+        },
         "inputs": {
           "type": "object",
+          "description": "Validated exam analysis input parameters.",
           "properties": {
-            "subject": { "type": "string" },
-            "board": { "type": "string" },
-            "academicYear": { "type": "string" },
-            "fieldOfStudy": { "type": "string" },
-            "analysisFocus": { "type": "string" }
+            "subject": { "type": "string", "minLength": 1, "maxLength": 120 },
+            "board": { "type": "string", "maxLength": 120 },
+            "academicYear": { "type": "string", "maxLength": 40 },
+            "fieldOfStudy": { "type": "string", "maxLength": 120 },
+            "analysisFocus": {
+              "type": "string",
+              "enum": [
+                "Comprehensive",
+                "Topic-wise Analysis",
+                "Year-wise Trend Analysis",
+                "Subject-specific Deep Dive",
+                "Difficulty Pattern Analysis"
+              ]
+            }
           },
           "required": ["subject", "analysisFocus"]
         },
         "result": {
           "type": "object",
-          "description": "The full JSON result from the AI analysis."
+          "description": "The schema-validated JSON result from the AI analysis.",
+          "properties": {
+            "summary": { "type": "string", "minLength": 1, "maxLength": 5000 },
+            "keyTopics": { "type": "array" },
+            "predictedQuestions": { "type": "array" },
+            "difficultyTrend": {
+              "type": "string",
+              "enum": ["Easy", "Moderate", "Increasing", "Unpredictable"]
+            },
+            "difficultyHistory": { "type": "array" },
+            "questionPatterns": { "type": "array" },
+            "syllabusCoverage": { "type": "object" },
+            "studyPlan": { "type": "array" },
+            "examBlueprint": { "type": "object" }
+          },
+          "required": [
+            "summary",
+            "keyTopics",
+            "predictedQuestions",
+            "difficultyTrend",
+            "difficultyHistory",
+            "questionPatterns",
+            "syllabusCoverage",
+            "studyPlan",
+            "examBlueprint"
+          ]
         }
       },
       "required": ["userId", "timestamp", "inputs", "result"]
     },
     "UserProfile": {
       "title": "User Profile",
-      "description": "Basic information about the user.",
+      "description": "Private user profile data.",
       "type": "object",
       "properties": {
-        "uid": { "type": "string" },
-        "displayName": { "type": "string" },
-        "email": { "type": "string", "format": "email" },
-        "photoURL": { "type": "string" },
-        "createdAt": { "type": "string", "format": "date-time" }
+        "uid": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "displayName": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "photoURL": { "type": "string", "maxLength": 1024, "pattern": "^https://.*" },
+        "createdAt": { "type": "string", "format": "date-time", "minLength": 19, "maxLength": 40 },
+        "role": { "type": "string", "enum": ["user"] }
       },
-      "required": ["uid", "displayName", "email"]
+      "required": ["uid", "displayName", "createdAt"]
     }
   },
   "firestore": {

@@ -1,108 +1,79 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { GoogleIcon } from './IconComponents';
 import { motion, AnimatePresence } from 'framer-motion';
+import { X, ShieldCheck } from 'lucide-react';
 
 interface AuthModalProps {
-  onRegister: (username: string) => void;
-  onGoogleSignIn: () => void;
+  onGoogleSignIn: () => Promise<void> | void;
   onClose: () => void;
+  isLoading?: boolean;
+  error?: string | null;
 }
 
-export const AuthModal: React.FC<AuthModalProps> = ({ onRegister, onGoogleSignIn, onClose }) => {
-  const [username, setUsername] = useState('');
-  const [email, setEmail] = useState('');
-  const [error, setError] = useState('');
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!username.trim() || !email.trim()) {
-      setError('Please fill out all fields.');
-      return;
-    }
-    // Basic email validation
-    if (!/\S+@\S+\.\S+/.test(email)) {
-        setError('Please enter a valid email address.');
-        return;
-    }
-    setError('');
-    onRegister(username);
-  };
-
+export const AuthModal: React.FC<AuthModalProps> = ({
+  onGoogleSignIn,
+  onClose,
+  isLoading = false,
+  error = null,
+}) => {
   return (
     <AnimatePresence>
-      <motion.div 
-        className="fixed inset-0 bg-gray-900/40 dark:bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4" 
+      <motion.div
+        className="fixed inset-0 bg-gray-900/40 dark:bg-black/60 backdrop-blur-sm flex items-center justify-center z-50 p-4"
         onClick={onClose}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
       >
-        <motion.div 
-          className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-8 w-full max-w-md border border-gray-100 dark:border-gray-700" 
+        <motion.div
+          className="bg-white dark:bg-gray-800 rounded-2xl shadow-2xl p-8 w-full max-w-md border border-gray-100 dark:border-gray-700 relative"
           onClick={(e) => e.stopPropagation()}
           initial={{ scale: 0.95, opacity: 0, y: 20 }}
           animate={{ scale: 1, opacity: 1, y: 0 }}
           exit={{ scale: 0.95, opacity: 0, y: 20 }}
-          transition={{ type: "spring", duration: 0.5, bounce: 0.3 }}
+          transition={{ type: 'spring', duration: 0.5, bounce: 0.3 }}
         >
-          <div className="text-center mb-8">
-              <h2 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">Create an Account</h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">Join to save your analysis history</p>
-          </div>
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label htmlFor="username" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Username</label>
-              <input 
-                type="text" 
-                id="username"
-                value={username}
-                onChange={(e) => setUsername(e.target.value)}
-                className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900/50 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 dark:focus:border-blue-400 transition-all placeholder-gray-400 dark:placeholder-gray-500"
-                placeholder="Choose a username"
-              />
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close sign in dialog"
+            className="absolute top-4 right-4 p-2 rounded-full text-gray-400 hover:bg-gray-100 dark:hover:bg-gray-700 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+          >
+            <X className="h-5 w-5" />
+          </button>
+
+          <div className="text-center mb-6">
+            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-2xl bg-blue-50 dark:bg-blue-900/30 border border-blue-100 dark:border-blue-800/40">
+              <ShieldCheck className="h-6 w-6 text-blue-600 dark:text-blue-400" />
             </div>
-            <div>
-              <label htmlFor="email" className="block text-sm font-semibold text-gray-700 dark:text-gray-300 mb-1.5">Email Address</label>
-              <input 
-                type="email"
-                id="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                className="w-full px-4 py-2.5 bg-gray-50 dark:bg-gray-900/50 text-gray-900 dark:text-white border border-gray-200 dark:border-gray-700 rounded-xl focus:ring-2 focus:ring-blue-500/50 focus:border-blue-500 dark:focus:border-blue-400 transition-all placeholder-gray-400 dark:placeholder-gray-500"
-                placeholder="your@email.com"
-              />
-            </div>
-            {error && <p className="text-red-500 text-sm text-center font-medium bg-red-50 dark:bg-red-900/20 py-2 rounded-lg">{error}</p>}
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              type="submit"
-              className="w-full py-3 px-4 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl shadow-sm focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:focus:ring-offset-gray-900 transition-colors mt-2"
-            >
-              Register
-            </motion.button>
-          </form>
-          
-          <div className="relative my-8">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-200 dark:border-gray-700"></div>
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-4 bg-white dark:bg-gray-800 text-gray-500 font-medium">Or continue with</span>
-            </div>
+            <h2 className="text-2xl font-bold text-gray-900 dark:text-white tracking-tight">
+              Sign In to ExamPredictor
+            </h2>
+            <p className="text-sm text-gray-500 dark:text-gray-400 mt-2 leading-relaxed">
+              Sign in with Google to run AI paper analyses and securely sync your prediction history.
+            </p>
           </div>
 
+          {error && (
+            <p className="mb-4 text-red-600 dark:text-red-400 text-sm text-center font-medium bg-red-50 dark:bg-red-900/20 py-2.5 px-3 rounded-xl border border-red-100 dark:border-red-800/30">
+              {error}
+            </p>
+          )}
+
           <motion.button
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
+            type="button"
+            whileHover={{ scale: isLoading ? 1 : 1.02 }}
+            whileTap={{ scale: isLoading ? 1 : 0.98 }}
             onClick={onGoogleSignIn}
-            className="w-full flex items-center justify-center py-3 px-4 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm bg-white dark:bg-gray-800 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-200 dark:focus:ring-gray-700 transition-colors"
+            disabled={isLoading}
+            className="w-full flex items-center justify-center py-3 px-4 border border-gray-200 dark:border-gray-700 rounded-xl shadow-sm bg-white dark:bg-gray-800 text-sm font-semibold text-gray-700 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-gray-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 dark:focus:ring-offset-gray-900 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
           >
             <GoogleIcon className="h-5 w-5 mr-3" />
-            Sign in with Google
+            {isLoading ? 'Signing in...' : 'Continue with Google'}
           </motion.button>
+
           <p className="text-xs text-gray-400 dark:text-gray-500 text-center mt-6 font-medium">
-            By registering, you agree to our terms of service.
+            Your analysis history is private to your account.
           </p>
         </motion.div>
       </motion.div>

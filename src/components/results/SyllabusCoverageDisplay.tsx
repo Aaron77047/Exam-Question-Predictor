@@ -1,102 +1,100 @@
 import React from 'react';
 import type { SyllabusCoverage } from '../../types';
-import { TrendingUp } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Target } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from 'recharts';
 
 interface SyllabusCoverageDisplayProps {
-    coverage: SyllabusCoverage;
+  coverage: SyllabusCoverage;
 }
 
 export const SyllabusCoverageDisplay: React.FC<SyllabusCoverageDisplayProps> = ({ coverage }) => {
-    const data = [
-        { name: 'Completed Topics', value: coverage.completedPercentage, color: '#10b981' }, // green-500
-        { name: 'Rarely Asked', value: coverage.rarelyAskedPercentage, color: '#f97316' }, // orange-500
-        { name: 'Never Asked', value: coverage.neverAskedPercentage, color: '#ef4444' }, // red-500
-    ];
+  if (!coverage) return null;
 
-    return (
-        <div className="bg-white dark:bg-gray-800 rounded-2xl p-6 md:p-8 shadow-sm border border-gray-100 dark:border-gray-700">
-            <h3 className="text-xl font-bold text-gray-900 dark:text-white flex items-center mb-6 tracking-tight">
-                <div className="bg-green-100 dark:bg-green-900/50 p-2 rounded-lg mr-3">
-                    <TrendingUp className="h-5 w-5 text-green-600 dark:text-green-400" />
-                </div>
-                Syllabus Coverage Analysis
-            </h3>
-            <div className="bg-gray-50/50 dark:bg-gray-800/30 p-6 md:p-8 rounded-xl border border-gray-100 dark:border-gray-700/50 shadow-sm">
-                <div className="flex flex-col md:flex-row items-center gap-8 mb-8">
-                    <div className="w-full md:w-1/3 h-48">
-                        <ResponsiveContainer width="100%" height="100%">
-                            <PieChart>
-                                <Pie
-                                    data={data}
-                                    cx="50%"
-                                    cy="50%"
-                                    innerRadius={40}
-                                    outerRadius={80}
-                                    paddingAngle={5}
-                                    dataKey="value"
-                                >
-                                    {data.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={entry.color} />
-                                    ))}
-                                </Pie>
-                                <Tooltip 
-                                    formatter={(value: number) => [`${value}%`, 'Percentage']}
-                                    contentStyle={{ borderRadius: '0.75rem', border: 'none', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)' }}
-                                />
-                            </PieChart>
-                        </ResponsiveContainer>
-                    </div>
-                    
-                    <div className="w-full md:w-2/3 grid grid-cols-1 sm:grid-cols-3 gap-4">
-                        <motion.div 
-                            initial={{ opacity: 0, scale: 0.9 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ delay: 0.1 }}
-                            className="text-center bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm"
-                        >
-                            <div className="text-3xl font-black text-green-600 dark:text-green-400 mb-2 tracking-tight">{coverage.completedPercentage}%</div>
-                            <div className="text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400 tracking-widest">Completed Topics</div>
-                        </motion.div>
-                        <motion.div 
-                            initial={{ opacity: 0, scale: 0.9 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ delay: 0.2 }}
-                            className="text-center bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm"
-                        >
-                            <div className="text-3xl font-black text-orange-500 dark:text-orange-400 mb-2 tracking-tight">{coverage.rarelyAskedPercentage}%</div>
-                            <div className="text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400 tracking-widest">Rarely Asked</div>
-                        </motion.div>
-                        <motion.div 
-                            initial={{ opacity: 0, scale: 0.9 }}
-                            animate={{ opacity: 1, scale: 1 }}
-                            transition={{ delay: 0.3 }}
-                            className="text-center bg-white dark:bg-gray-800 p-4 rounded-xl border border-gray-100 dark:border-gray-700 shadow-sm"
-                        >
-                            <div className="text-3xl font-black text-red-500 dark:text-red-400 mb-2 tracking-tight">{coverage.neverAskedPercentage}%</div>
-                            <div className="text-[10px] font-bold uppercase text-gray-500 dark:text-gray-400 tracking-widest">Never Asked</div>
-                        </motion.div>
-                    </div>
-                </div>
-                
-                <div className="pt-6 border-t border-gray-200/50 dark:border-gray-700/50">
-                    <h4 className="text-[10px] font-bold text-gray-500 dark:text-gray-400 uppercase tracking-widest mb-4">High Probability Focus Areas</h4>
-                    <div className="flex flex-wrap gap-2.5">
-                        {coverage.highProbabilityTopics.map((topic, idx) => (
-                            <motion.span 
-                                key={idx} 
-                                initial={{ opacity: 0, y: 10 }}
-                                animate={{ opacity: 1, y: 0 }}
-                                transition={{ delay: 0.4 + idx * 0.05 }}
-                                className="px-3.5 py-1.5 bg-green-50 dark:bg-green-900/30 text-green-700 dark:text-green-400 text-xs font-bold rounded-full border border-green-200 dark:border-green-800/50 shadow-sm hover:bg-green-100 dark:hover:bg-green-900/50 transition-colors cursor-default"
-                            >
-                                {topic}
-                            </motion.span>
-                        ))}
-                    </div>
-                </div>
-            </div>
+  const data = [
+    { name: 'Frequently Tested', value: coverage.completedPercentage, color: '#10b981' },
+    { name: 'Occasionally Asked', value: coverage.rarelyAskedPercentage, color: '#f59e0b' },
+    { name: 'Rare / Untested', value: coverage.neverAskedPercentage, color: '#f43f5e' },
+  ];
+
+  return (
+    <div className="bg-white dark:bg-slate-900 rounded-xl p-5 sm:p-6 shadow-xs border border-slate-200 dark:border-slate-800">
+      <div className="flex items-center gap-2 mb-4">
+        <Target className="h-5 w-5 text-indigo-600 dark:text-indigo-400" />
+        <h3 className="text-base font-bold text-slate-900 dark:text-white">
+          Syllabus Coverage Breakdown
+        </h3>
+      </div>
+      
+      <div className="flex flex-col md:flex-row items-center gap-6 mb-6">
+        <div className="w-full md:w-1/3 h-52">
+          <ResponsiveContainer width="100%" height="100%">
+            <PieChart>
+              <Pie
+                data={data}
+                cx="50%"
+                cy="50%"
+                innerRadius={50}
+                outerRadius={75}
+                paddingAngle={4}
+                dataKey="value"
+                stroke="none"
+              >
+                {data.map((entry, index) => (
+                  <Cell key={`cell-${index}`} fill={entry.color} />
+                ))}
+              </Pie>
+              <Tooltip 
+                formatter={(value: number) => [`${value}%`, 'Percentage']}
+                contentStyle={{ borderRadius: '0.5rem', border: '1px solid #e2e8f0', boxShadow: '0 4px 6px -1px rgba(0, 0, 0, 0.1)', padding: '8px 12px', fontSize: '12px' }}
+              />
+            </PieChart>
+          </ResponsiveContainer>
         </div>
-    );
+        
+        <div className="w-full md:w-2/3 grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div className="text-center bg-slate-50 dark:bg-slate-800/40 p-4 rounded-lg border border-slate-200 dark:border-slate-800">
+            <div className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums">
+              {coverage.completedPercentage}%
+            </div>
+            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1">
+              Frequently Tested
+            </div>
+          </div>
+          <div className="text-center bg-slate-50 dark:bg-slate-800/40 p-4 rounded-lg border border-slate-200 dark:border-slate-800">
+            <div className="text-2xl font-bold text-amber-500 dark:text-amber-400 tabular-nums">
+              {coverage.rarelyAskedPercentage}%
+            </div>
+            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1">
+              Occasionally Asked
+            </div>
+          </div>
+          <div className="text-center bg-slate-50 dark:bg-slate-800/40 p-4 rounded-lg border border-slate-200 dark:border-slate-800">
+            <div className="text-2xl font-bold text-rose-500 dark:text-rose-400 tabular-nums">
+              {coverage.neverAskedPercentage}%
+            </div>
+            <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400 mt-1">
+              Untested Syllabus
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      {coverage.highProbabilityTopics && coverage.highProbabilityTopics.length > 0 && (
+        <div className="pt-3 border-t border-slate-100 dark:border-slate-800">
+          <span className="text-[11px] font-semibold text-slate-500 dark:text-slate-400 block mb-2">
+            High Priority Topic Areas
+          </span>
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {coverage.highProbabilityTopics.map((topic, idx) => (
+              <span key={idx} className="text-slate-700 dark:text-slate-300 font-medium">
+                {topic}{idx < coverage.highProbabilityTopics.length - 1 ? ' ·' : ''}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
 };
+
+export default React.memo(SyllabusCoverageDisplay);
