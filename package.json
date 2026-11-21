@@ -28,7 +28,7 @@
     "firebase-admin": "^14.5.1",
     "framer-motion": "^12.36.0",
     "html2canvas": "1.4.1",
-    "jspdf": "2.5.1",
+    "jspdf": "4.2.1",
     "lucide-react": "^0.577.0",
     "mammoth": "1.8.0",
     "pdfjs-dist": "5.5.207",
@@ -48,6 +48,6 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.0.0",
     "typescript": "~5.8.2",
-    "vite": "^6.2.0"
+    "vite": "^6.4.6"
   }
 }
