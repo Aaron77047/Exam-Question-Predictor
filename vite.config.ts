@@ -11,17 +11,35 @@ export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      '@': path.resolve(import.meta.dirname, './src'),
     },
   },
   build: {
     rollupOptions: {
       output: {
-        manualChunks: {
-          'vendor-react': ['react', 'react-dom'],
-          'vendor-charts': ['recharts'],
-          'vendor-motion': ['framer-motion'],
-          'vendor-firebase': ['firebase/app', 'firebase/auth', 'firebase/firestore'],
+        manualChunks(id) {
+          if (!id.includes('node_modules')) return undefined;
+          const normalized = id.replace(/\\/g, '/');
+          if (
+            normalized.includes('/node_modules/react/') ||
+            normalized.includes('/node_modules/react-dom/') ||
+            normalized.includes('/node_modules/scheduler/')
+          ) {
+            return 'vendor-react';
+          }
+          if (normalized.includes('/node_modules/recharts/')) {
+            return 'vendor-charts';
+          }
+          if (normalized.includes('/node_modules/framer-motion/')) {
+            return 'vendor-motion';
+          }
+          if (
+            normalized.includes('/node_modules/firebase/') ||
+            normalized.includes('/node_modules/@firebase/')
+          ) {
+            return 'vendor-firebase';
+          }
+          return undefined;
         },
       },
     },
