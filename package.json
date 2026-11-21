@@ -30,14 +30,14 @@
     "html2canvas": "1.4.1",
     "jspdf": "4.2.1",
     "lucide-react": "^0.577.0",
-    "mammoth": "1.8.0",
+    "mammoth": "1.11.0",
     "pdfjs-dist": "5.5.207",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "recharts": "^3.8.0",
     "tailwind-merge": "^3.7.0",
     "tailwindcss": "^4.2.1",
-    "tsx": "^4.21.0",
+    "tsx": "^4.23.15",
     "vitest": "^5.1.1"
   },
   "devDependencies": {
@@ -48,6 +48,6 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.0.0",
     "typescript": "~5.8.2",
-    "vite": "^6.4.6"
+    "vite": "^8.3.8"
   }
 }
