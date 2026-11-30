@@ -427,8 +427,8 @@ export function createApp(options: CreateAppOptions = {}): Express {
 
   app.post(
     '/api/analyze',
-    requireAuth,
     rateLimiter,
+    requireAuth,
     async (req: AuthenticatedRequest, res: Response) => {
       if (!aiClient) {
         return res
